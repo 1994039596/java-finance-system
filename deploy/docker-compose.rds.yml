@@ -1,0 +1,65 @@
+version: "3.8"
+
+# 轻量应用服务器（1GiB）推荐：数据库使用阿里云 RDS（本机不再运行 mysql 容器）
+# 启动：
+#   cd /opt/finance-system/deploy
+#   docker compose -f docker-compose.rds.yml --env-file .env up -d
+services:
+  # Redis 可选：如果你内存特别紧，可以先注释掉整个 redis 服务，并在后端配置里禁用/不用缓存功能
+  redis:
+    image: redis:7
+    container_name: finance-redis
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    restart: unless-stopped
+
+  api:
+    image: eclipse-temurin:21-jre
+    container_name: finance-api
+    working_dir: /app
+    volumes:
+      - ./app:/app
+      # 报表 PDF 中文字体（把字体文件放到 deploy/fonts 下）
+      - ./fonts:/opt/finance-system/deploy/fonts:ro
+    command: ["java","-jar","finance-system.jar","--spring.profiles.active=prod"]
+    environment:
+      TZ: Asia/Shanghai
+      # RDS 连接信息（必须在 .env 中提供 DB_HOST/DB_PORT/DB_NAME/DB_USERNAME/DB_PASSWORD）
+      DB_HOST: ${DB_HOST:?DB_HOST required}
+      DB_PORT: ${DB_PORT:-3306}
+      DB_NAME: ${DB_NAME:-supermarket_finance}
+      DB_USERNAME: ${DB_USERNAME:?DB_USERNAME required}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD required}
+      APP_JWT_SECRET: ${APP_JWT_SECRET:?APP_JWT_SECRET required}
+      # PDF 中文字体文件路径（容器内路径）
+      REPORT_PDF_FONT_PATH: ${REPORT_PDF_FONT_PATH:-/opt/finance-system/deploy/fonts/NotoSansSC-Regular.otf}
+    depends_on:
+      - redis
+    ports:
+      - "8081:8081"
+    restart: unless-stopped
+
+  nginx:
+    image: nginx:stable
+    container_name: finance-nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro
+      - ./web:/usr/share/nginx/html:ro
+      - ./cert:/etc/nginx/cert:ro
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  redis-data:
+
+
+
+

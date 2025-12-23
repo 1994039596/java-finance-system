@@ -1,0 +1,36 @@
+server:
+  port: 8081  # 避免8080端口占用
+  servlet:
+    encoding:
+      charset: UTF-8
+      enabled: true
+      force: true
+
+spring:
+  # 数据源配置（替换为你的MySQL账号密码）
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    # 通过环境变量可覆盖（Docker / RDS 部署推荐）
+    # - DB_HOST: 数据库主机（Docker Compose: mysql；RDS: 你的RDS内网/公网地址）
+    # - DB_PORT: 端口（默认 3306）
+    # - DB_NAME: 数据库名（默认 supermarket_finance）
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:supermarket_finance}?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:root}  # 生产环境请通过环境变量注入
+
+# MyBatis-Plus配置
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true  # 下划线转驼峰
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl  # 打印SQL日志（调试用）
+  mapper-locations: classpath:mapper/**/*.xml  # 若有XML映射文件，放resources/mapper下（当前简化版可省略）
+  type-aliases-package: com.supermarket.finance.entity
+
+# 应用自定义配置
+app:
+  jwt:
+    # 生产环境请通过环境变量 APP_JWT_SECRET 注入，并设置为足够长的随机字符串
+    # JJWT 要求 HS256 的密钥长度 >= 32 字节，否则启动会报 WeakKeyException
+    secret: ${APP_JWT_SECRET:dev-secret-change-me-please-32-bytes-min}
+    # token 有效期（秒）
+    expiration-seconds: ${APP_JWT_EXP_SECONDS:86400}

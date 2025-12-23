@@ -1,0 +1,46 @@
+plugins {
+	id 'java'
+	// 如果你网络环境无法解析该版本，请优先使用稳定的 3.2.x 小版本（可按需再升级）
+	id 'org.springframework.boot' version '3.2.5'
+	id 'io.spring.dependency-management' version '1.1.6'
+}
+
+group = 'com.supermarket'
+version = '0.0.1-SNAPSHOT'
+
+java {
+	sourceCompatibility = JavaVersion.VERSION_21
+	targetCompatibility = JavaVersion.VERSION_21
+}
+
+repositories {
+	maven { url 'https://maven.aliyun.com/repository/public' }
+	mavenCentral()
+}
+
+dependencies {
+	// 原有依赖（Spring Initializr生成的）
+	implementation 'org.springframework.boot:spring-boot-starter-web'
+	implementation 'org.springframework.boot:spring-boot-starter-security'
+	implementation 'org.springframework.boot:spring-boot-starter-validation'
+	runtimeOnly 'com.mysql:mysql-connector-j'
+	compileOnly 'org.projectlombok:lombok'
+	annotationProcessor 'org.projectlombok:lombok'
+	testImplementation 'org.springframework.boot:spring-boot-starter-test'
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+
+	// MyBatis-Plus（Spring Boot 3.x 必须使用 boot3 starter，否则可能在启动时报 factoryBeanObjectType 类型错误）
+	implementation 'com.baomidou:mybatis-plus-spring-boot3-starter:3.5.7'
+
+	// JWT（JJWT）
+	implementation 'io.jsonwebtoken:jjwt-api:0.12.6'
+	runtimeOnly 'io.jsonwebtoken:jjwt-impl:0.12.6'
+	runtimeOnly 'io.jsonwebtoken:jjwt-jackson:0.12.6'
+
+	// 报表导出（PDF）
+	implementation 'org.apache.pdfbox:pdfbox:2.0.31'
+}
+
+tasks.withType(JavaCompile) {
+	options.encoding = 'UTF-8'
+}

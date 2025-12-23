@@ -1,0 +1,91 @@
+version: "3.8"
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: finance-mysql
+    command:
+      - --default-authentication-plugin=mysql_native_password
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+      # 1GiB 机器友好：降低 MySQL 内存占用，避免 OOM（退出码 137）
+      - --performance-schema=0
+      - --innodb-buffer-pool-size=128M
+      - --innodb-log-buffer-size=8M
+      - --table-open-cache=200
+      - --max-connections=100
+      - --tmp-table-size=32M
+      - --max-heap-table-size=32M
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-rootpass}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-supermarket_finance}
+      # 自动创建业务账号（首次初始化时生效；若已存在 mysql-data 卷，需要删除卷后重建才会生效）
+      MYSQL_USER: ${DB_USERNAME:-finance}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-Finance@123456}
+      TZ: Asia/Shanghai
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    restart: unless-stopped
+
+  redis:
+    image: redis:7
+    container_name: finance-redis
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    restart: unless-stopped
+
+  api:
+    image: eclipse-temurin:21-jre
+    container_name: finance-api
+    working_dir: /app
+    volumes:
+      - ./app:/app
+      # 报表 PDF 中文字体（把字体文件放到 deploy/fonts 下）
+      - ./fonts:/opt/finance-system/deploy/fonts:ro
+    command: ["java","-jar","finance-system.jar","--spring.profiles.active=prod"]
+    environment:
+      TZ: Asia/Shanghai
+      # 1GiB 机器友好：限制 JVM 最大堆，避免挤爆内存
+      JAVA_TOOL_OPTIONS: ${JAVA_TOOL_OPTIONS:--Xms64m -Xmx256m -XX:MaxMetaspaceSize=128m -XX:+UseSerialGC}
+      DB_HOST: ${DB_HOST:-mysql}
+      DB_PORT: ${DB_PORT:-3306}
+      DB_NAME: ${DB_NAME:-supermarket_finance}
+      DB_USERNAME: ${DB_USERNAME:-finance}
+      DB_PASSWORD: ${DB_PASSWORD:-Finance@123456}
+      # 至少 32 字节，避免 JWT WeakKeyException（生产环境请在 .env 中替换为高强度随机值）
+      APP_JWT_SECRET: ${APP_JWT_SECRET:-dev-secret-change-me-please-32-bytes-min}
+      # PDF 中文字体文件路径（容器内路径）
+      REPORT_PDF_FONT_PATH: ${REPORT_PDF_FONT_PATH:-/opt/finance-system/deploy/fonts/NotoSansSC-Regular.otf}
+    depends_on:
+      - mysql
+      - redis
+    ports:
+      - "8081:8081"
+    restart: unless-stopped
+
+  nginx:
+    image: nginx:stable
+    container_name: finance-nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro
+      - ./web:/usr/share/nginx/html:ro
+      - ./cert:/etc/nginx/cert:ro
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  mysql-data:
+  redis-data:
+
+
+

@@ -1,0 +1,113 @@
+系统重要文件与目录说明（finance-system）
+
+一、后端（Spring Boot，Java）
+1) src/main/java/
+   - 作用：后端核心业务代码
+   - 关键文件/目录：
+     - com/supermarket/finance/FinanceSystemApplication.java
+       - 作用：Spring Boot 启动入口（包含 @MapperScan）
+     - com/supermarket/finance/security/
+       - 作用：认证鉴权（JWT + Spring Security）
+       - SecurityConfig.java：安全配置、放行登录/注册、过滤器链
+       - JwtTokenProvider.java：JWT 生成与校验
+       - JwtAuthenticationFilter.java：请求拦截并解析 JWT
+       - AuthUserDetailsService.java：从 DB 加载用户/角色/权限
+     - com/supermarket/finance/config/DataInitializer.java
+       - 作用：启动初始化数据（默认账套、默认会计科目、角色/权限、admin、VIEWER）
+     - com/supermarket/finance/common/Result.java
+       - 作用：统一 API 返回结构（code/msg/data）
+     - com/supermarket/finance/exception/GlobalExceptionHandler.java
+       - 作用：统一异常处理，返回 Result
+     - 各业务模块（示例）
+       - purchase/：采购订单
+       - payment/：采购支付
+       - gl/：总账/凭证/分录/科目
+       - supplier/：供应商（增强版）
+       - customer/：客户
+       - bank/：银行对账
+       - report/：报表（IS/BS/CF）
+       - tax/：税率调整
+       - hr/：员工/薪资
+     - mapper/：RBAC 与遗留模块 mapper
+     - entity/：RBAC 与遗留模块实体
+
+2) src/main/resources/
+   - 作用：后端配置与资源文件
+   - 关键文件：
+     - application.yml
+       - 作用：端口、数据库连接（环境变量）、MyBatis-Plus、UTF-8、JWT secret 等
+
+二、数据库
+1) db/schema.sql
+   - 作用：MySQL 建表脚本（全模块表结构 + RBAC 表）
+
+三、前端（Vue3 + TypeScript）
+1) frontend/src/
+   - 作用：前端源码
+   - 关键文件/目录：
+     - frontend/src/ui/router.ts
+       - 作用：路由与登录守卫、按权限拦截
+     - frontend/src/ui/layout/AppLayout.vue
+       - 作用：后台主布局（左侧菜单、顶部栏），菜单按权限隐藏
+     - frontend/src/ui/views/
+       - 作用：页面目录（采购/支付/总账/客户/供应商/对账/报表/税率/HR/登录/注册等）
+     - frontend/src/ui/api.ts
+       - 作用：Axios 实例（自动携带 token）
+     - frontend/src/ui/stores/
+       - 作用：Pinia 状态（auth 登录态、ui toast 等）
+     - frontend/vite.config.ts
+       - 作用：开发代理（/api）+ build 输出到 deploy/web（用于同域部署）
+
+2) frontend/package.json
+   - 作用：前端依赖与脚本（dev/build）
+
+四、部署（Linux / Docker Compose / Nginx）
+1) deploy/docker-compose.yml
+   - 作用：一键编排（MySQL/Redis/后端/Nginx）
+
+2) deploy/nginx/
+   - 作用：Nginx 配置
+   - deploy/nginx/conf.d/finance.conf
+     - 作用：同域配置（/ 前端静态，/api/ 反代后端）
+
+3) deploy/web/
+   - 作用：前端打包产物目录（npm run build 生成）
+   - 说明：属于产物，可删除；下次 build 会重新生成
+
+4) deploy/app/
+   - 作用：后端 jar 放置目录（部署用）
+
+五、文档与脚本
+1) docs/
+   - 作用：项目文档
+   - 总体方案.md：总体设计
+   - 部署.md：部署步骤
+   - api.md：接口总览
+   - permissions.md：权限点清单
+
+2) scripts/
+   - dev_run.ps1：开发启动辅助（设置环境变量后 bootRun）
+   - smoke_test.ps1：后端一键冒烟测试（验证模块链路）
+
+六、哪些文件“不要删 / 可以删”
+1) 必须保留（重要源码/配置/文档）
+   - src/
+   - db/
+   - frontend/src/
+   - deploy/（除 deploy/web/ 产物）
+   - docs/
+   - build.gradle / settings.gradle / gradle/ / gradlew / gradlew.bat
+
+2) 可再生成（删了也能恢复）
+   - build/（Gradle 构建产物）
+   - .gradle/（Gradle 缓存）
+   - frontend/node_modules/（npm install 重新生成）
+   - deploy/web/（npm run build 重新生成）
+
+
+
+
+
+
+
+
